@@ -235,12 +235,15 @@ transport and cloud proxy routes. A disallowed Origin receives HTTP 403 before
 the request can change data or be forwarded.
 
 ```sh
-AGENTATION_CORS_ORIGINS='http://localhost:3000,https://preview.example.com' agentation-mcp server
+AGENTATION_CORS_ORIGINS='http://localhost:3000,https://preview.example.com,https://my-app--*.web.app' agentation-mcp server
 ```
 
-Use exact HTTP(S) origins, including the port when present. Paths, credentials,
-query strings, regular expressions and a wildcard mixed with other origins are
-rejected at startup. A trailing slash is accepted and normalized.
+Use exact HTTP(S) origins (including the port when present) or a single `*`
+wildcard in the leftmost subdomain label (e.g., `https://*.vercel.app` or
+`https://my-app--*.web.app`, matching one DNS label without crossing `.`).
+Paths, credentials, query strings, regular expressions, multiple wildcards and
+a bare `*` mixed with other origins are rejected at startup. A trailing slash
+is accepted and normalized.
 
 When unset, dev-server origins are allowed: `localhost`, `*.localhost`,
 `127.0.0.1`, `[::1]`, private-network addresses (`10.*`, `192.168.*`,

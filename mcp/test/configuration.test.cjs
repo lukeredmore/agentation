@@ -15,9 +15,50 @@ test('CORS accepts only configured complete origins, including multiple sites', 
     assert.equal(response.headers.has('access-control-allow-origin'),false);
   }
 });
+test('CORS supports single-label wildcard subdomains with exact scheme and port matching', () => {
+  const policy=createCorsPolicy('https://my-app--*.web.app, https://*-preview.example.com:8443/, https://*.staging.example.test');
+  for (const origin of [
+    'https://my-app--pr-42-abc123.web.app',
+    'https://pr-42-preview.example.com:8443',
+    'https://app.staging.example.test'
+  ]) {
+    const response=check(policy,origin);
+    assert.equal(response.allowed,true,origin);
+    assert.equal(response.headers.get('access-control-allow-origin'),origin);
+    assert.equal(response.headers.get('vary'),'Origin');
+  }
+  for (const origin of [
+    'https://my-app--.web.app',
+    'https://evil.my-app--pr-42.web.app',
+    'http://my-app--pr-42.web.app',
+    'https://my-app--pr-42.web.app:8443',
+    'https://my-app--pr-42.web.app/path',
+    'https://pr-42-preview.example.com',
+    'https://staging.example.test',
+    'https://a.b.staging.example.test',
+    'https://app.staging.example.test.evil'
+  ]) {
+    const response=check(policy,origin);
+    assert.equal(response.allowed,false,origin);
+    assert.equal(response.headers.has('access-control-allow-origin'),false);
+  }
+});
 test('invalid CORS configuration fails at startup and an empty list denies browser origins', () => {
-  for (const value of ['*,https://app.example.test','regex:https://.*','https://app.example.test/path','file:///tmp','https://user:password@example.test']) {
-    assert.throws(()=>createCorsPolicy(value),/AGENTATION_CORS_ORIGINS/);
+  for (const value of [
+    '*,https://app.example.test',
+    'regex:https://.*',
+    'https://app.example.test/path',
+    'file:///tmp',
+    'https://user:password@example.test',
+    'https://*',
+    'https://*.*.example.test',
+    'https://a.*.example.test',
+    'https://example.test:8*',
+    'https://*.example.test/path',
+    'https://user:pass@*.example.test',
+    '*://example.test'
+  ]) {
+    assert.throws(()=>createCorsPolicy(value),/AGENTATION_CORS_ORIGINS/,value);
   }
   assert.equal(check(createCorsPolicy('  '),'https://app.example.test').allowed,false);
   assert.equal(check(createCorsPolicy('  '),undefined).allowed,true);
